@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABYSS CHRONOMETER — Luxury Deep-Sea Standard Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-abyss-top: #04070d;
+      --bg-abyss-mid: #08101c;
+      --bg-abyss-bot: #020305;
+      --gold-dark: #8a621c;
+      --gold-mid: #d4af37;
+      --gold-light: #fcf6ba;
+      --gold-gradient: linear-gradient(135deg, #bf953f 0%, #fcf6ba 25%, #b38728 50%, #fbf5b7 75%, #aa771c 100%);
+      --gold-text-gradient: linear-gradient(180deg, #fff8dc 0%, #e6c25b 45%, #a87b1e 100%);
+      --lume-glow: rgba(110, 243, 208, 0.75);
+      --lume-gold: rgba(252, 246, 186, 0.45);
+      --text-primary: #f4f1ea;
+      --text-secondary: #8c96a6;
+      --glass-bg: rgba(10, 16, 26, 0.65);
+      --glass-border: rgba(212, 175, 55, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #0d1d33 0%, var(--bg-abyss-mid) 42%, var(--bg-abyss-bot) 100%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Underwater Caustics & Ambient Canvas */
+    #abyss-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.75;
+    }
+
+    /* Top Light Rays Overlay */
+    .caustics-beam {
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140vw;
+      height: 75vh;
+      background: conic-gradient(
+        from 165deg at 50% 0%,
+        transparent 0deg,
+        rgba(212, 175, 55, 0.035) 12deg,
+        transparent 24deg,
+        rgba(120, 195, 255, 0.04) 36deg,
+        transparent 48deg
+      );
+      filter: blur(28px);
+      pointer-events: none;
+      z-index: 0;
+      animation: beamSway 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes beamSway {
+      0% { transform: translateX(-52%) rotate(-2deg); opacity: 0.6; }
+      100% { transform: translateX(-48%) rotate(2deg); opacity: 0.95; }
+    }
+
+    /* Main Layout Container */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 24px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      transition: all 0.4s ease;
+    }
+
+    /* Header Bar */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-emblem {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--gold-gradient);
+      padding: 2px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+    }
+
+    .brand-emblem-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #06090f;
+      display: grid;
+      place-items: center;
+      color: #fcf6ba;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .brand-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.18em;
+      background: var(--gold-text-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    /* Search Box */
+    .search-wrapper {
+      position: relative;
+      flex: 1;
+      max-width: 360px;
+      min-width: 240px;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 10px 18px 10px 40px;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      outline: none;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.25s, box-shadow 0.25s;
+      user-select: text;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .search-input:focus {
+      border-color: #e6c25b;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      stroke: #d4af37;
+      pointer-events: none;
+    }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: rgba(8, 13, 22, 0.96);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      border-radius: 14px;
+      max-height: 280px;
+      overflow-y: auto;
+      display: none;
+      z-index: 30;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(16px);
+    }
+
+    .search-dropdown.active {
+      display: block;
+    }
+
+    .search-item {
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background 0.15s;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover {
+      background: rgba(212, 175, 55, 0.14);
+    }
+
+    .search-item-city {
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: #f4f1ea;
+    }
+
+    .search-item-meta {
+      font-size: 0.76rem;
+      color: #d4af37;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Controls */
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-gold {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: #e6c25b;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(10px);
+      transition: all 0.2s ease;
+    }
+
+    .btn-gold:hover {
+      border-color: #fcf6ba;
+      background: rgba(212, 175, 55, 0.15);
+      box-shadow: 0 0 15px rgba(212, 175, 55, 0.25);
+    }
+
+    .btn-gold.active {
+      background: var(--gold-gradient);
+      color: #080a0f;
+      font-weight: 600;
+      border-color: transparent;
+    }
+
+    /* Centerpiece Watch Stage */
+    .watch-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      my: auto;
+    }
+
+    /* Sync Badge (Time.is style) */
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.08);
+      border: 1px solid rgba(212, 175, 55, 0.35);
+      font-size: 0.8rem;
+      color: #fcf6ba;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.1);
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6ef3d0;
+      box-shadow: 0 0 10px #6ef3d0;
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .location-header {
+      text-align: center;
+    }
+
+    .location-name {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.35rem, 2.8vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: #f4f1ea;
+      text-transform: uppercase;
+    }
+
+    .location-tz {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: #d4af37;
+      margin-top: 4px;
+      letter-spacing: 0.08em;
+    }
+
+    /* Diver Watch Bezel + Digital Hybrid Chronometer */
+    .chronometer-wrapper {
+      position: relative;
+      width: min(88vw, 450px);
+      height: min(88vw, 450px);
+      display: grid;
+      place-items: center;
+      margin: 4px 0;
+    }
+
+    /* Outer Gold Metallic Case */
+    .watch-case-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--gold-gradient);
+      padding: 5px;
+      box-shadow:
+        0 25px 60px rgba(0, 0, 0, 0.9),
+        0 0 45px rgba(212, 175, 55, 0.18),
+        inset 0 2px 6px rgba(255, 255, 255, 0.6);
+    }
+
+    /* Rotating Unidirectional Diver Bezel */
+    .diver-bezel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle, #141821 58%, #07090d 100%);
+      border: 2px solid #8a621c;
+      cursor: grab;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.95);
+    }
+
+    .diver-bezel:active {
+      cursor: grabbing;
+    }
+
+    .bezel-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Inner Sapphire Crystal Dial */
+    .watch-dial {
+      position: absolute;
+      inset: 42px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 25%, rgba(255, 255, 255, 0.07) 0%, transparent 45%),
+        radial-gradient(circle at 50% 50%, #0a111c 0%, #030508 88%, #000000 100%);
+      border: 2px solid rgba(212, 175, 55, 0.55);
+      box-shadow:
+        inset 0 0 35px rgba(0, 0, 0, 0.95),
+        0 0 20px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    /* Subtle Sapphire Glass Glare */
+    .watch-dial::after {
+      content: '';
+      position: absolute;
+      top: -35%;
+      left: -25%;
+      width: 150%;
+      height: 80%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, transparent 100%);
+      transform: rotate(-24deg);
+      pointer-events: none;
+    }
+
+    .dial-brand-top {
+      font-family: 'Cinzel', serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.28em;
+      color: #d4af37;
+      opacity: 0.9;
+      margin-bottom: 4px;
+    }
+
+    .dial-depth-rating {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 0.18em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    /* Main Digital Readout (Time.is Precision) */
+    .digital-time-wrap {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .digital-hms {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(2.15rem, 6.2vw, 3.35rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      background: var(--gold-text-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(212, 175, 55, 0.32));
+    }
+
+    .digital-ms {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+      font-weight: 500;
+      color: #6ef3d0;
+      text-shadow: 0 0 10px var(--lume-glow);
+      margin-left: 4px;
+      width: 2.3ch;
+    }
+
+    .ampm-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #fcf6ba;
+      letter-spacing: 0.12em;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+
+    /* Analog Sweep Hand Overlay inside Dial */
+    .sweep-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .sweep-dot {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin-left: -3px;
+      border-radius: 50%;
+      background: #6ef3d0;
+      box-shadow: 0 0 10px #6ef3d0, 0 0 18px #6ef3d0;
+    }
+
+    /* Bezel Timer Helper Pill */
+    .bezel-status {
+      margin-top: 12px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      color: #e6c25b;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .bezel-status:hover {
+      background: rgba(212, 175, 55, 0.16);
+    }
+
+    /* Date & Astronomical Info Strip */
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(130px, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 820px;
+      transition: opacity 0.35s ease;
+    }
+
+    .meta-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .meta-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .meta-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: #f4f1ea;
+    }
+
+    .meta-value.gold {
+      color: #e6c25b;
+    }
+
+    /* World Clocks Comparison Bar */
+    .world-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      width: 100%;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .world-card {
+      background: var(--glass-bg);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: all 0.22s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .world-card:hover {
+      border-color: #fcf6ba;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(212, 175, 55, 0.15);
+    }
+
+    .world-card.active-city {
+      border-color: #e6c25b;
+      background: linear-gradient(145deg, rgba(212, 175, 55, 0.14), rgba(10, 16, 26, 0.85));
+    }
+
+    .world-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .world-city-name {
+      font-weight: 600;
+      font-size: 0.86rem;
+      color: #f4f1ea;
+    }
+
+    .world-diff {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #d4af37;
+    }
+
+    .world-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #fcf6ba;
+    }
+
+    .world-sub {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Focus Mode State */
+    body.focus-mode .top-bar,
+    body.focus-mode .meta-grid,
+    body.focus-mode .world-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.focus-mode .watch-stage {
+      transform: scale(1.08);
+    }
+
+    .exit-focus-btn {
+      position: fixed;
+      top: 22px;
+      right: 24px;
+      z-index: 50;
+      display: none;
+    }
+
+    body.focus-mode .exit-focus-btn {
+      display: inline-flex;
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 900px) {
+      .world-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .meta-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .watch-dial {
+        inset: 34px;
+      }
+      .world-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="caustics-beam"></div>
+  <canvas id="abyss-canvas"></canvas>
+
+  <button class="btn-gold exit-focus-btn" id="exitFocusBtn" title="집중 모드 종료">
+    ✕ 집중 모드 종료
+  </button>
+
+  <main class="app-shell">
+    <!-- Top Navigation & City Search -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-emblem">
+          <div class="brand-emblem-inner">Ω</div>
+        </div>
+        <div>
+          <div class="brand-title">ABYSS CHRONOMETER</div>
+          <div class="brand-sub">300M / 1000FT • STANDARD TIME</div>
+        </div>
+      </div>
+
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          id="citySearchInput"
+          class="search-input"
+          placeholder="도시 또는 타임존 검색 (예: 서울, Tokyo, Zurich...)"
+          autocomplete="off"
+        />
+        <div class="search-dropdown" id="searchDropdown"></div>
+      </div>
+
+      <div class="controls-group">
+        <button class="btn-gold" id="formatToggleBtn" title="12시간 / 24시간제 전환">24H</button>
+        <button class="btn-gold" id="soundToggleBtn" title="28,800 vph 기계식 무브먼트 사운드">🔇 무브먼트 음소거</button>
+        <button class="btn-gold" id="focusToggleBtn" title="시계 집중 모드">⛶ 집중 모드</button>
+      </div>
+    </header>
+
+    <!-- Centerpiece Diver Watch + Time.is Precision Display -->
+    <section class="watch-stage">
+      <div class="sync-badge" id="syncBadge">
+        <span class="sync-dot"></span>
+        <span id="syncText">표준시 정밀 동기화 중...</span>
+      </div>
+
+      <div class="location-header">
+        <h1 class="location-name" id="activeCityTitle">SEOUL, SOUTH KOREA</h1>
+        <div class="location-tz" id="activeCityTz">Asia/Seoul • UTC+09:00</div>
+      </div>
+
+      <div class="chronometer-wrapper">
+        <div class="watch-case-outer">
+          <div class="diver-bezel" id="diverBezel" title="드래그하여 다이버 회전 베젤 조작 / 더블클릭 시 0점 초기화">
+            <svg class="bezel-svg" viewBox="0 0 400 400" id="bezelSvg"></svg>
+          </div>
+        </div>
+
+        <div class="watch-dial">
+          <div class="sweep-ring" id="sweepRing">
+            <div class="sweep-dot"></div>
+          </div>
+
+          <div class="dial-brand-top">CHRONOMETER</div>
+          <div class="dial-depth-rating">SUPERLATIVE OFFICIALLY CERTIFIED</div>
+
+          <div class="digital-time-wrap">
+            <span class="digital-hms" id="digitalHms">00:00:00</span>
+            <span class="digital-ms" id="digitalMs">.00</span>
+          </div>
+
+          <div class="ampm-tag" id="ampmTag">24-HOUR UTC SYNC</div>
+
+          <button class="bezel-status" id="bezelResetBtn" title="베젤 회전 각도 초기화">
+            BEZEL: <span id="bezelAngleLabel">00 MIN</span> (초기화)
+          </button>
+        </div>
+      </div>
+
+      <!-- Date, Week Number, Sunrise/Sunset & Day Length -->
+      <div class="meta-grid">
+        <div class="meta-card">
+          <div class="meta-label">현재 날짜 및 요일</div>
+          <div class="meta-value" id="metaDate">2026년 1월 1일 (목)</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">연간 주차 / 율리우스일</div>
+          <div class="meta-value gold" id="metaWeek">Week 01 • Day 001</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">일출 / 일몰 (현지 기준)</div>
+          <div class="meta-value" id="metaSun">07:42 ↑ / 17:28 ↓</div>
+        </div>
+        <div class="meta-card">
+          <div class="meta-label">낮의 길이 (Daylight)</div>
+          <div class="meta-value gold" id="metaDayLength">09시간 46분</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom World Cities Comparison Bar -->
+    <section class="world-bar" id="worldBar"></section>
+  </main>
+
+  <script>
+    /**
+     * 1. Curated Global Cities Database (IANA Timezones + Coordinates for Solar Calc)
+     */
+    const CITIES_DB = [
+      { id: 'seoul', name: '서울 (Seoul)', en: 'SEOUL, SOUTH KOREA', tz: 'Asia/Seoul', lat: 37.5665, lon: 126.9780, featured: true },
+      { id: 'tokyo', name: '도쿄 (Tokyo)', en: 'TOKYO, JAPAN', tz: 'Asia/Tokyo', lat: 35.6762, lon: 139.6503, featured: true },
+      { id: 'zurich', name: '취리히 (Zurich)', en: 'ZURICH, SWITZERLAND', tz: 'Europe/Zurich', lat: 47.3769, lon: 8.5417, featured: true },
+      { id: 'london', name: '런던 (London)', en: 'LONDON, UNITED KINGDOM', tz: 'Europe/London', lat: 51.5074, lon: -0.1278, featured: true },
+      { id: 'newyork', name: '뉴욕 (New York)', en: 'NEW YORK, USA', tz: 'America/New_York', lat: 40.7128, lon: -74.0060, featured: true },
+      { id: 'cebu', name: '세부 (Cebu City)', en: 'CEBU CITY, PHILIPPINES', tz: 'Asia/Manila', lat: 10.3157, lon: 123.8854, featured: false },
+      { id: 'manila', name: '마닐라 (Manila)', en: 'MANILA, PHILIPPINES', tz: 'Asia/Manila', lat: 14.5995, lon: 120.9842, featured: false },
+      { id: 'singapore', name: '싱가포르 (Singapore)', en: 'SINGAPORE', tz: 'Asia/Singapore', lat: 1.3521, lon: 103.8198, featured: false },
+      { id: 'hongkong', name: '홍콩 (Hong Kong)', en: 'HONG KONG', tz: 'Asia/Hong_Kong', lat: 22.3193, lon: 114.1694, featured: false },
+      { id: 'taipei', name: '타이베이 (Taipei)', en: 'TAIPEI, TAIWAN', tz: 'Asia/Taipei', lat: 25.0330, lon: 121.5654, featured: false },
+      { id: 'bangkok', name: '방콕 (Bangkok)', en: 'BANGKOK, THAILAND', tz: 'Asia/Bangkok', lat: 13.7563, lon: 100.5018, featured: false },
+      { id: 'dubai', name: '두바이 (Dubai)', en: 'DUBAI, UAE', tz: 'Asia/Dubai', lat: 25.2048, lon: 55.2708, featured: false },
+      { id: 'paris', name: '파리 (Paris)', en: 'PARIS, FRANCE', tz: 'Europe/Paris', lat: 48.8566, lon: 2.3522, featured: false },
+      { id: 'geneva', name: '제네바 (Geneva)', en: 'GENEVA, SWITZERLAND', tz: 'Europe/Zurich', lat: 46.2044, lon: 6.1432, featured: false },
+      { id: 'frankfurt', name: '프랑크푸르트 (Frankfurt)', en: 'FRANKFURT, GERMANY', tz: 'Europe/Berlin', lat: 50.1109, lon: 8.6821, featured: false },
+      { id: 'rome', name: '로마 (Rome)', en: 'ROME, ITALY', tz: 'Europe/Rome', lat: 41.9028, lon: 12.4964, featured: false },
+      { id: 'madrid', name: '마드리드 (Madrid)', en: 'MADRID, SPAIN', tz: 'Europe/Madrid', lat: 40.4168, lon: -3.7038, featured: false },
+      { id: 'amsterdam', name: '암스테르담 (Amsterdam)', en: 'AMSTERDAM, NETHERLANDS', tz: 'Europe/Amsterdam', lat: 52.3676, lon: 4.9041, featured: false },
+      { id: 'stockholm', name: '스톡홀름 (Stockholm)', en: 'STOCKHOLM, SWEDEN', tz: 'Europe/Stockholm', lat: 59.3293, lon: 18.0686, featured: false },
+      { id: 'istanbul', name: '이스탄불 (Istanbul)', en: 'ISTANBUL, TURKEY', tz: 'Europe/Istanbul', lat: 41.0082, lon: 28.9784, featured: false },
+      { id: 'losangeles', name: '로스앤젤레스 (Los Angeles)', en: 'LOS ANGELES, USA', tz: 'America/Los_Angeles', lat: 34.0522, lon: -118.2437, featured: false },
+      { id: 'sanfrancisco', name: '샌프란시스코 (San Francisco)', en: 'SAN FRANCISCO, USA', tz: 'America/Los_Angeles', lat: 37.7749, lon: -122.4194, featured: false },
+      { id: 'chicago', name: '시카고 (Chicago)', en: 'CHICAGO, USA', tz: 'America/Chicago', lat: 41.8781, lon: -87.6298, featured: false },
+      { id: 'toronto', name: '토론토 (Toronto)', en: 'TORONTO, CANADA', tz: 'America/Toronto', lat: 43.6532, lon: -79.3832, featured: false },
+      { id: 'vancouver', name: '밴쿠버 (Vancouver)', en: 'VANCOUVER, CANADA', tz: 'America/Vancouver', lat: 49.2827, lon: -123.1207, featured: false },
+      { id: 'saopaulo', name: '상파울루 (São Paulo)', en: 'SÃO PAULO, BRAZIL', tz: 'America/Sao_Paulo', lat: -23.5505, lon: -46.6333, featured: false },
+      { id: 'sydney', name: '시드니 (Sydney)', en: 'SYDNEY, AUSTRALIA', tz: 'Australia/Sydney', lat: -33.8688, lon: 151.2093, featured: false },
+      { id: 'melbourne', name: '멜버른 (Melbourne)', en: 'MELBOURNE, AUSTRALIA', tz: 'Australia/Melbourne', lat: -37.8136, lon: 144.9631, featured: false },
+      { id: 'auckland', name: '오클랜드 (Auckland)', en: 'AUCKLAND, NEW ZEALAND', tz: 'Pacific/Auckland', lat: -36.8509, lon: 174.7645, featured: false },
+      { id: 'honolulu', name: '호놀룰루 (Honolulu)', en: 'HONOLULU, HAWAII', tz: 'Pacific/Honolulu', lat: 21.3069, lon: -157.8583, featured: false },
+      { id: 'cairo', name: '카이로 (Cairo)', en: 'CAIRO, EGYPT', tz: 'Africa/Cairo', lat: 30.0444, lon: 31.2357, featured: false },
+      { id: 'johannesburg', name: '요하네스버그 (Johannesburg)', en: 'JOHANNESBURG, SOUTH AFRICA', tz: 'Africa/Johannesburg', lat: -26.2041, lon: 28.0473, featured: false }
+    ];
+
+    /**
+     * Application State
+     */
+    const state = {
+      selectedCity: CITIES_DB[0],
+      timeOffsetMs: 0, // Difference between atomic server time & local system clock
+      isSynced: false,
+      is24Hour: true,
+      soundEnabled: false,
+      bezelDegrees: 0,
+      isDraggingBezel: false,
+      dragStartAngle: 0,
+      initialBezelDegrees: 0,
+      lastTickBeat: -1,
+      isPageVisible: true
+    };
+
+    /**
+     * 2. Atomic Time Synchronization with Graceful Fallback
+     */
+    async function synchronizeAtomicTime() {
+      const syncTextEl = document.getElementById('syncText');
+      try {
+        const t0 = performance.now();
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+
+        const res = await fetch('https://worldtimeapi.org/api/timezone/Etc/UTC', {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error('Network response not ok');
+        const data = await res.json();
+        const t1 = performance.now();
+        const rttHalf = (t1 - t0) / 2;
+
+        const serverUtcMs = new Date(data.utc_datetime).getTime() + rttHalf;
+        const localNowMs = Date.now();
+        state.timeOffsetMs = serverUtcMs - localNowMs;
+        state.isSynced = true;
+
+        const diffSec = (state.timeOffsetMs / 1000).toFixed(2);
+        if (Math.abs(state.timeOffsetMs) < 150) {
+          syncTextEl.textContent = `귀하의 시계는 정확합니다 (오차 ${diffSec >= 0 ? '+' : ''}${diffSec}초)`;
+        } else {
+          syncTextEl.textContent = `표준시 자동 보정 완료 (기기 오차 ${diffSec >= 0 ? '+' : ''}${diffSec}초)`;
+        }
+      } catch (err) {
+        state.timeOffsetMs = 0;
+        state.isSynced = false;
+        syncTextEl.textContent = '로컬 고정밀 크리스탈 클록 모드 (오프라인 동기화)';
+      }
+    }
+
+    function getCorrectedNow() {
+      return new Date(Date.now() + state.timeOffsetMs);
+    }
+
+    /**
+     * 3. Build SVG Unidirectional Diver Bezel (60-click precision markings + Lume Pip)
+     */
+    function buildDiverBezelSVG() {
+      const svg = document.getElementById('bezelSvg');
+      const cx = 200, cy = 200;
+      let markup = `
+        <defs>
+          <linearGradient id="goldBezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#bf953f"/>
+            <stop offset="30%" stop-color="#fcf6ba"/>
+            <stop offset="55%" stop-color="#b38728"/>
+            <stop offset="80%" stop-color="#fbf5b7"/>
+            <stop offset="100%" stop-color="#aa771c"/>
+          </linearGradient>
+          <filter id="lumeGlowFilter" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+      `;
+
+      // Outer coin-edge knurling notches
+      for (let i = 0; i < 120; i++) {
+        const angle = i * 3;
+        markup += `<line x1="200" y1="2" x2="200" y2="8" stroke="url(#goldBezelGrad)" stroke-width="1.5" transform="rotate(${angle} ${cx} ${cy})" opacity="0.75"/>`;
+      }
+
+      // Minute ticks and numerals (10, 20, 30, 40, 50)
+      for (let m = 0; m < 60; m++) {
+        const angle = m * 6;
+        if (m === 0) {
+          // Inverted Triangle + Super-LumiNova Pearl at 12 o'clock
+          markup += `
+            <polygon points="200,32 190,14 210,14" fill="url(#goldBezelGrad)" />
+            <circle cx="200" cy="21" r="4.2" fill="#6ef3d0" filter="url(#lumeGlowFilter)" />
+          `;
+        } else if (m % 10 === 0) {
+          markup += `
+            <text x="200" y="29" fill="url(#goldBezelGrad)" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700" text-anchor="middle" transform="rotate(${angle} ${cx} ${cy})">${m}</text>
+          `;
+        } else if (m % 5 === 0) {
+          markup += `
+            <rect x="198.5" y="16" width="3" height="14" rx="1.5" fill="url(#goldBezelGrad)" transform="rotate(${angle} ${cx} ${cy})" />
+          `;
+        } else {
+          const isFirst15 = m < 15;
+          markup += `
+            <line x1="200" y1="17" x2="200" y2="${isFirst15 ? 27 : 24}" stroke="${isFirst15 ? '#fcf6ba' : '#b38728'}" stroke-width="${isFirst15 ? '1.6' : '1.1'}" transform="rotate(${angle} ${cx} ${cy})" />
+          `;
+        }
+      }
+
+      svg.innerHTML = markup;
+    }
+
+    /**
+     * 4. Interactive Rotating Diver Bezel Logic (60-click unidirectional feel)
+     */
+    function setupBezelInteraction() {
+      const bezel = document.getElementById('diverBezel');
+      const angleLabel = document.getElementById('bezelAngleLabel');
+      const resetBtn = document.getElementById('bezelResetBtn');
+
+      function getPointerAngle(clientX, clientY) {
+        const rect = bezel.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      }
+
+      function updateBezelUI(deg) {
+        const normalized = ((deg % 360) + 360) % 360;
+        const snapped = Math.round(normalized / 6) * 6; // 6 deg = 1 minute click
+        state.bezelDegrees = snapped;
+        bezel.style.transform = `rotate(${snapped}deg)`;
+        const elapsedMins = Math.round(snapped / 6) % 60;
+        angleLabel.textContent = `${String(elapsedMins).padStart(2, '0')} MIN`;
+      }
+
+      const onStart = (x, y) => {
+        state.isDraggingBezel = true;
+        state.dragStartAngle = getPointerAngle(x, y);
+        state.initialBezelDegrees = state.bezelDegrees;
+      };
+
+      const onMove = (x, y) => {
+        if (!state.isDraggingBezel) return;
+        const currentAngle = getPointerAngle(x, y);
+        const delta = currentAngle - state.dragStartAngle;
+        updateBezelUI(state.initialBezelDegrees + delta);
+      };
+
+      const onEnd = () => {
+        state.isDraggingBezel = false;
+      };
+
+      bezel.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      bezel.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', (e) => {
+        if (state.isDraggingBezel && e.touches.length === 1) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', onEnd);
+
+      resetBtn.addEventListener('click', () => updateBezelUI(0));
+    }
+
+    /**
+     * 5. Web Audio API — Mechanical 28,800 vph (8 Hz Hi-Beat) Movement Escapement Sound
+     */
+    let audioCtx = null;
+
+    function playMechanicalTick(beatIndex) {
+      if (!state.soundEnabled || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+
+      // Alternating subtle impulse & lock pitch like a Swiss lever escapement
+      const baseFreq = beatIndex % 2 === 0 ? 3400 : 2850;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(600, now + 0.018);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2600, now);
+      filter.Q.setValueAtTime(3.2, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.045, now + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.025);
+    }
+
+    /**
+     * 6. Astronomical Sunrise / Sunset & Day Length Calculator
+     */
+    function calculateSolarTimes(date, lat, lon, timeZone) {
+      // Day of year
+      const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 0));
+      const diff = date - start;
+      const dayOfYear = Math.floor(diff / 86400000);
+
+      const rad = Math.PI / 180;
+      const deg = 180 / Math.PI;
+
+      // Solar declination & equation of time approximation
+      const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
+      const eqTime = 229.18 * (
+        0.000075 +
+        0.001868 * Math.cos(gamma) -
+        0.032077 * Math.sin(gamma) -
+        0.014615 * Math.cos(2 * gamma) -
+        0.040849 * Math.sin(2 * gamma)
+      );
+      const decl =
+        0.006918 -
+        0.399912 * Math.cos(gamma) +
+        0.070257 * Math.sin(gamma) -
+        0.006758 * Math.cos(2 * gamma) +
+        0.000907 * Math.sin(2 * gamma) -
+        0.002697 * Math.cos(3 * gamma) +
+        0.00148 * Math.sin(3 * gamma);
+
+      const zenith = 90.833 * rad;
+      const cosH =
+        Math.cos(zenith) / (Math.cos(lat * rad) * Math.cos(decl)) -
+        Math.tan(lat * rad) * Math.tan(decl);
+
+      if (cosH > 1) return { sunrise: '극야', sunset: '극야', length: '00시간 00분', dayOfYear };
+      if (cosH < -1) return { sunrise: '백야', sunset: '백야', length: '24시간 00분', dayOfYear };
+
+      const ha = Math.acos(cosH) * deg;
+      const sunriseUtcMin = 720 - 4 * (lon + ha) - eqTime;
+      const sunsetUtcMin = 720 - 4 * (lon - ha) - eqTime;
+      const dayLengthMin = Math.round(sunsetUtcMin - sunriseUtcMin);
+
+      const baseUtcMidnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+      const sunriseDate = new Date(baseUtcMidnight + sunriseUtcMin * 60000);
+      const sunsetDate = new Date(baseUtcMidnight + sunsetUtcMin * 60000);
+
+      const fmt = new Intl.DateTimeFormat('ko-KR', {
+        timeZone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+
+      const dlHours = Math.floor(dayLengthMin / 60);
+      const dlMins = dayLengthMin % 60;
+
+      return {
+        sunrise: fmt.format(sunriseDate),
+        sunset: fmt.format(sunsetDate),
+        length: `${String(dlHours).padStart(2, '0')}시간 ${String(dlMins).padStart(2, '0')}분`,
+        dayOfYear
+      };
+    }
+
+    /**
+     * 7. Timezone Offset Helper & Formatting
+     */
+    function getTimezoneOffsetMinutes(timeZone, date = new Date()) {
+      const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }));
+      const tzDate = new Date(date.toLocaleString('en-US', { timeZone }));
+      return Math.round((tzDate - utcDate) / 60000);
+    }
+
+    function formatUtcOffset(offsetMinutes) {
+      const sign = offsetMinutes >= 0 ? '+' : '-';
+      const abs = Math.abs(offsetMinutes);
+      const h = String(Math.floor(abs / 60)).padStart(2, '0');
+      const m = String(abs % 60).padStart(2, '0');
+      return `UTC${sign}${h}:${m}`;
+    }
+
+    function getISOWeek(date) {
+      const temp = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = temp.getUTCDay() || 7;
+      temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
+      return Math.ceil((((temp - yearStart) / 86400000) + 1) / 7);
+    }
+
+    /**
+     * 8. Main High-Precision Render Loop (requestAnimationFrame)
+     */
+    const dom = {
+      hms: document.getElementById('digitalHms'),
+      ms: document.getElementById('digitalMs'),
+      ampm: document.getElementById('ampmTag'),
+      sweepRing: document.getElementById('sweepRing'),
+      metaDate: document.getElementById('metaDate'),
+      metaWeek: document.getElementById('metaWeek'),
+      metaSun: document.getElementById('metaSun'),
+      metaDayLength: document.getElementById('metaDayLength'),
+      cityTitle: document.getElementById('activeCityTitle'),
+      cityTz: document.getElementById('activeCityTz'),
+      worldBar: document.getElementById('worldBar')
+    };
+
+    let lastRenderedSecond = -1;
+
+    function renderWorldCards(now) {
+      const featured = CITIES_DB.filter(c => c.featured);
+      const activeOffset = getTimezoneOffsetMinutes(state.selectedCity.tz, now);
+
+      if (dom.worldBar.children.length === 0) {
+        dom.worldBar.innerHTML = featured.map(city => `
+          <div class="world-card" data-city-id="${city.id}">
+            <div class="world-card-top">
+              <span class="world-city-name">${city.name}</span>
+              <span class="world-diff" id="wdiff-${city.id}">+0h</span>
+            </div>
+            <div class="world-time" id="wtime-${city.id}">00:00:00</div>
+            <div class="world-sub" id="wsub-${city.id}">${city.tz}</div>
+          </div>
+        `).join('');
+
+        dom.worldBar.querySelectorAll('.world-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const found = CITIES_DB.find(c => c.id === card.dataset.cityId);
+            if (found) selectCity(found);
+          });
+        });
+      }
+
+      featured.forEach(city => {
+        const cardEl = dom.worldBar.querySelector(`[data-city-id="${city.id}"]`);
+        if (cardEl) {
+          cardEl.classList.toggle('active-city', city.id === state.selectedCity.id);
+        }
+
+        const timeStr = new Intl.DateTimeFormat('en-GB', {
+          timeZone: city.tz,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).format(now);
+
+        const cityOffset = getTimezoneOffsetMinutes(city.tz, now);
+        const diffHours = (cityOffset - activeOffset) / 60;
+        const diffLabel = diffHours === 0
+          ? '기준 도시'
+          : `${diffHours > 0 ? '+' : ''}${Number.isInteger(diffHours) ? diffHours : diffHours.toFixed(1)}h`;
+
+        document.getElementById(`wtime-${city.id}`).textContent = timeStr;
+        document.getElementById(`wdiff-${city.id}`).textContent = diffLabel;
+      });
+    }
+
+    function updateMetadata(now) {
+      const tz = state.selectedCity.tz;
+      const offsetMin = getTimezoneOffsetMinutes(tz, now);
+
+      dom.cityTitle.textContent = state.selectedCity.en;
+      dom.cityTz.textContent = `${tz} • ${formatUtcOffset(offsetMin)}`;
+
+      // Date in target timezone
+      const dateStr = new Intl.DateTimeFormat('ko-KR', {
+        timeZone: tz,
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        weekday: 'short'
+      }).format(now);
+      dom.metaDate.textContent = dateStr;
+
+      // Local representation for week number
+      const tzLocalDate = new Date(now.toLocaleString('en-US', { timeZone: tz }));
+      const weekNum = getISOWeek(tzLocalDate);
+      const solar = calculateSolarTimes(now, state.selectedCity.lat, state.selectedCity.lon, tz);
+
+      dom.metaWeek.textContent = `Week ${String(weekNum).padStart(2, '0')} • Day ${String(solar.dayOfYear).padStart(3, '0')}`;
+      dom.metaSun.textContent = `${solar.sunrise} ↑ / ${solar.sunset} ↓`;
+      dom.metaDayLength.textContent = solar.length;
+    }
+
+    function selectCity(city) {
+      state.selectedCity = city;
+      const now = getCorrectedNow();
+      updateMetadata(now);
+      renderWorldCards(now);
+    }
+
+    function tickLoop() {
+      const now = getCorrectedNow();
+      const tz = state.selectedCity.tz;
+      const ms = now.getMilliseconds();
+
+      // 8 Hz mechanical beat check (every 125ms)
+      const currentBeat = Math.floor((now.getSeconds() * 1000 + ms) / 125);
+      if (currentBeat !== state.lastTickBeat) {
+        state.lastTickBeat = currentBeat;
+        playMechanicalTick(currentBeat);
+      }
+
+      // Extract H, M, S in selected timezone
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: tz,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: !state.is24Hour
+      }).formatToParts(now);
+
+      let hour = '00', minute = '00', second = '00', dayPeriod = '';
+      for (const p of parts) {
+        if (p.type === 'hour') hour = p.value.padStart(2, '0');
+        if (p.type === 'minute') minute = p.value.padStart(2, '0');
+        if (p.type === 'second') second = p.value.padStart(2, '0');
+        if (p.type === 'dayPeriod') dayPeriod = p.value.toUpperCase();
+      }
+
+      dom.hms.textContent = `${hour}:${minute}:${second}`;
+      dom.ms.textContent = `.${String(Math.floor(ms / 10)).padStart(2, '0')}`;
+      dom.ampm.textContent = state.is24Hour ? '24-HOUR CHRONOMETER' : `${dayPeriod} • 12-HOUR MODE`;
+
+      // Smooth 28,800 vph sweeping luminous dot around dial
+      const secFloat = Number(second) + ms / 1000;
+      const deg = secFloat * 6;
+      dom.sweepRing.style.transform = `rotate(${deg}deg)`;
+
+      // Once-per-second updates (world cards & metadata)
+      const secInt = Number(second);
+      if (secInt !== lastRenderedSecond) {
+        lastRenderedSecond = secInt;
+        renderWorldCards(now);
+        updateMetadata(now);
+      }
+
+      requestAnimationFrame(tickLoop);
+    }
+
+    /**
+     * 9. City Autocomplete Search Setup
+     */
+    function setupSearch() {
+      const input = document.getElementById('citySearchInput');
+      const dropdown = document.getElementById('searchDropdown');
+
+      function renderResults(query) {
+        const q = query.trim().toLowerCase();
+        const matches = CITIES_DB.filter(c =>
+          c.name.toLowerCase().includes(q) ||
+          c.en.toLowerCase().includes(q) ||
+          c.tz.toLowerCase().includes(q)
+        ).slice(0, 12);
+
+        if (matches.length === 0) {
+          dropdown.innerHTML = `<div class="search-item"><span class="search-item-city">검색 결과가 없습니다</span></div>`;
+        } else {
+          const now = getCorrectedNow();
+          dropdown.innerHTML = matches.map(c => {
+            const offset = formatUtcOffset(getTimezoneOffsetMinutes(c.tz, now));
+            return `
+              <div class="search-item" data-id="${c.id}">
+                <span class="search-item-city">${c.name}</span>
+                <span class="search-item-meta">${c.tz} (${offset})</span>
+              </div>
+            `;
+          }).join('');
+
+          dropdown.querySelectorAll('.search-item[data-id]').forEach(el => {
+            el.addEventListener('click', () => {
+              const chosen = CITIES_DB.find(c => c.id === el.dataset.id);
+              if (chosen) {
+                selectCity(chosen);
+                input.value = '';
+                dropdown.classList.remove('active');
+              }
+            });
+          });
+        }
+        dropdown.classList.add('active');
+      }
+
+      input.addEventListener('focus', () => renderResults(input.value));
+      input.addEventListener('input', () => renderResults(input.value));
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-wrapper')) {
+          dropdown.classList.remove('active');
+        }
+      });
+    }
+
+    /**
+     * 10. UI Control Buttons (12H/24H, Mechanical Audio, Focus Mode)
+     */
+    function setupControls() {
+      const formatBtn = document.getElementById('formatToggleBtn');
+      const soundBtn = document.getElementById('soundToggleBtn');
+      const focusBtn = document.getElementById('focusToggleBtn');
+      const exitFocusBtn = document.getElementById('exitFocusBtn');
+
+      formatBtn.addEventListener('click', () => {
+        state.is24Hour = !state.is24Hour;
+        formatBtn.textContent = state.is24Hour ? '24H' : '12H';
+        formatBtn.classList.toggle('active', !state.is24Hour);
+      });
+
+      soundBtn.addEventListener('click', () => {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        state.soundEnabled = !state.soundEnabled;
+        soundBtn.textContent = state.soundEnabled ? '🔊 28,800 vph 작동중' : '🔇 무브먼트 음소거';
+        soundBtn.classList.toggle('active', state.soundEnabled);
+      });
+
+      const toggleFocus = () => {
+        document.body.classList.toggle('focus-mode');
+      };
+
+      focusBtn.addEventListener('click', toggleFocus);
+      exitFocusBtn.addEventListener('click', toggleFocus);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && document.body.classList.contains('focus-mode')) {
+          document.body.classList.remove('focus-mode');
+        }
+      });
+    }
+
+    /**
+     * 11. Deep-Sea Micro-Bubbles & Caustics Particle Canvas (Page Visibility Aware)
+     */
+    function initAbyssCanvas() {
+      const canvas = document.getElementById('abyss-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        state.isPageVisible = !document.hidden;
+      });
+
+      const bubbles = Array.from({ length: 42 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.9 + 0.5,
+        vy: -(Math.random() * 0.35 + 0.12),
+        vx: (Math.random() - 0.5) * 0.18,
+        alpha: Math.random() * 0.35 + 0.08,
+        isGold: Math.random() > 0.65
+      }));
+
+      function renderParticles() {
+        if (state.isPageVisible) {
+          ctx.clearRect(0, 0, width, height);
+
+          for (const b of bubbles) {
+            b.y += b.vy;
+            b.x += b.vx + Math.sin(b.y * 0.012) * 0.12;
+
+            if (b.y < -10) {
+              b.y = height + 10;
+              b.x = Math.random() * width;
+            }
+
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+            ctx.fillStyle = b.isGold
+              ? `rgba(230, 194, 91, ${b.alpha})`
+              : `rgba(170, 215, 255, ${b.alpha * 0.75})`;
+            ctx.fill();
+          }
+        }
+        requestAnimationFrame(renderParticles);
+      }
+
+      renderParticles();
+    }
+
+    /**
+     * Bootstrap Application
+     */
+    (function init() {
+      buildDiverBezelSVG();
+      setupBezelInteraction();
+      setupSearch();
+      setupControls();
+      initAbyssCanvas();
+      selectCity(CITIES_DB[0]);
+      synchronizeAtomicTime();
+      requestAnimationFrame(tickLoop);
+    })();
+  </script>
+</body>
+</html>
